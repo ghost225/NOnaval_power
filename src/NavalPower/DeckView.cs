@@ -229,12 +229,15 @@ namespace NavalPower
                 }
             }
 
-            if (GameManager.playerInput.GetButtonTimedPressUp("Switch View", 0f, PlayerSettings.clickDelay) ||
-                GameManager.playerInput.GetButtonDown("Center"))
+            if (GameManager.playerInput.GetButtonDown("Center"))
                 cam.SwitchState(cam.orbitState);
         }
 
         public override void FixedUpdateState(CameraStateManager cam) { }
+
+        // Switch View: since the Unity 6 build the camera manager reads the
+        // button itself and asks the current state what comes next.
+        public override void ChangeState(CameraStateManager cam) { cam.SwitchState(cam.orbitState); }
 
         // Metres a second: walking pace on the deck, faster the further out
         // the camera is, so a long way off is not a long wait. Shift for four
@@ -348,7 +351,7 @@ namespace NavalPower
             try
             {
                 if (cam == null || cam.currentState != cam.cockpitState || !(cam.followingUnit is Ship) || GameManager.flightControlsEnabled) return true;
-                if (GameManager.playerInput.GetButtonTimedPressUp("Switch View", 0f, PlayerSettings.clickDelay) ||
+                if (GameManager.playerInput.GetButtonTimedPressUp("Switch View", 0f, PlayerSettings.pressDelay) ||
                     GameManager.playerInput.GetButtonDown("Center"))
                 {
                     cam.SwitchState(cam.orbitState);
