@@ -516,6 +516,16 @@ namespace NavalPower
             return CommandState.Active && cameraGesture.Dragging;
         }
 
+        // BepInEx's KeyboardShortcut.IsDown is false while any other key is held,
+        // so the key did nothing with a flight control held down. This tests
+        // the key's own press and its own modifiers only.
+        private static bool Pressed(BepInEx.Configuration.KeyboardShortcut shortcut)
+        {
+            if (shortcut.MainKey == KeyCode.None || !Input.GetKeyDown(shortcut.MainKey)) return false;
+            foreach (KeyCode modifier in shortcut.Modifiers) if (!Input.GetKey(modifier)) return false;
+            return true;
+        }
+
         internal bool BlocksMapDrag() { UpdateGesture(); return leftGesture.Claimed; }
 
         // Opening the pause menu drops command because gameplay is no longer
@@ -528,10 +538,10 @@ namespace NavalPower
             // it back from the cockpit.
             if (PilotSeat.Active)
             {
-                if (Settings.ResumeCommand.Value.IsDown()) PilotSeat.Release(recoverToShip: false);
+                if (Pressed(Settings.ResumeCommand.Value)) PilotSeat.Release(recoverToShip: false);
                 return;
             }
-            if (Settings.ResumeCommand.Value.IsDown())
+            if (Pressed(Settings.ResumeCommand.Value))
             {
                 var cameras = SceneSingleton<CameraStateManager>.i;
                 string why = "Follow a ship you can command, then press " +
