@@ -18,13 +18,13 @@ namespace NavalPower
     {
         private static readonly AccessTools.FieldRef<NightVision, Volume> VolumeOf =
             AccessTools.FieldRefAccess<NightVision, Volume>("postProcessing");
-        private static readonly AccessTools.FieldRef<NightVision, bool> ActiveOf =
-            AccessTools.FieldRefAccess<NightVision, bool>("nightVisActive");
         private static readonly Action<NightVision> UpdateGain =
             AccessTools.MethodDelegate<Action<NightVision>>(AccessTools.Method(typeof(NightVision), "UpdateGain"));
 
         // Whether the main view is looking through night vision right now.
-        internal static bool MainOn => NightVision.i != null && ActiveOf(NightVision.i);
+        internal static bool MainOn => NightVision.i != null && VolumeOf(NightVision.i) is Volume on && on.enabled;
+        // (Its nightVisActive flag went with the Unity 6 build: the volume being
+        // enabled is the state, as NightVision.SetActive has it.)
 
         internal static void Render(Camera camera, bool night)
         {
