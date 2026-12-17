@@ -1408,11 +1408,46 @@ namespace NavalPower
                         CommandState.Say(station.Name + " · unusable while " + plan.BlockedBy(station)?.Name + " is loaded");
                     else if (emptied.Count > 0)
                         CommandState.Say(station.Name + " loaded · emptied " + string.Join(", ", emptied.ToArray()) + ", which it leaves unusable");
-                    s.Show(LoadoutPage);
+                    // A cargo bay still has to be filled: stay on its page.
+                    if (station.IsCargoBay) s.Show(x => StationPage(x, station));
+                    else s.Show(LoadoutPage);
                 });
                 if (station.Selected == mount) row.image.color = Theme.AccentFill;
             }
+            if (station.IsCargoBay) CargoRows(s, station);
             s.Row("Back", () => s.Show(LoadoutPage));
+        }
+
+        // What the bay carries. Since the Unity 6 build a bay is loaded unit
+        // by unit, inside its mass and floor space: a row aboard takes that
+        // unit off, a row below puts one more on.
+        private void CargoRows(Surface s, LoadoutStation station)
+        {
+            s.Info("CARGO  ·  " + UnitConverter.WeightReading(station.CargoMass) + " of " +
+                UnitConverter.WeightReading(station.BayMassLimit) + (station.Cargo.Count == 0 ? "  ·  empty" : ""),
+                station.Cargo.Count == 0 ? Theme.Warn : Theme.TextMuted);
+            for (int i = 0; i < station.Cargo.Count; i++)
+            {
+                int index = i;
+                UnitDefinition aboard = station.Cargo[i];
+                Button row = s.Row("Aboard · " + aboard.unitName + "  ·  " + UnitConverter.WeightReading(aboard.mass) + "  ·  remove", () =>
+                {
+                    if (index < station.Cargo.Count) station.Cargo.RemoveAt(index);
+                    s.Show(x => StationPage(x, station));
+                });
+                row.image.color = Theme.AccentFill;
+            }
+            List<UnitDefinition> choices = station.CargoChoices(CommandState.Hq, CommandState.Airfield);
+            if (choices.Count == 0 && station.Cargo.Count == 0) s.Info("Nothing this bay can carry is available here.", Theme.TextMuted);
+            foreach (UnitDefinition choice in choices)
+            {
+                UnitDefinition unit = choice;
+                s.Row("Add · " + unit.unitName + "  ·  " + UnitConverter.WeightReading(unit.mass), () =>
+                {
+                    if (!station.AddCargo(unit)) CommandState.Say(unit.unitName + " · no room left in " + station.Name);
+                    s.Show(x => StationPage(x, station));
+                });
+            }
         }
 
         private static Color TakeoffColour(TakeoffVerdict verdict) =>

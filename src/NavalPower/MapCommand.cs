@@ -43,10 +43,17 @@ namespace NavalPower
     {
         internal bool Claimed { get; private set; }
         private int releaseFrame = -1;
+        private Vector2 pressedAt;
 
-        internal void Update(int frame, bool down, bool held)
+        // The press has travelled: it was a drag (of the map), not a click.
+        // Unity still reports a click on an icon the press began on when the
+        // icon moved with the map and the release found it underneath.
+        internal const float DragPixels = 8f;
+        internal bool Dragged(Vector2 now) => (now - pressedAt).sqrMagnitude > DragPixels * DragPixels;
+
+        internal void Update(int frame, bool down, bool held, Vector2 at)
         {
-            if (down) { Claimed = false; releaseFrame = -1; return; }
+            if (down) { Claimed = false; releaseFrame = -1; pressedAt = at; return; }
             if (!Claimed || held) return;
             if (releaseFrame < 0) releaseFrame = frame;
             else if (frame > releaseFrame) { Claimed = false; releaseFrame = -1; }
@@ -487,7 +494,7 @@ namespace NavalPower
             if (gestureFrame == Time.frameCount) return;
             gestureFrame = Time.frameCount;
             bool down = Input.GetMouseButtonDown(0), held = Input.GetMouseButton(0);
-            leftGesture.Update(Time.frameCount, down, held);
+            leftGesture.Update(Time.frameCount, down, held, Input.mousePosition);
 
             // The world camera may only be orbited by a press that started in
             // open world space. While the map is up, or over any of our own or
@@ -569,6 +576,10 @@ namespace NavalPower
         {
             if (unit == null) return true;
             if (Ruler.On && CommandState.Active) return false;      // measuring, not selecting
+            // The end of a map drag that began on an icon is not a selection:
+            // it used to select the unit and so end command (issue #1).
+            // (Only on a mouse release: a controller selects without one.)
+            if (CommandState.Active && Input.GetMouseButtonUp(0)) { UpdateGesture(); if (leftGesture.Dragged(Input.mousePosition)) return false; }
             // One of our flights, clicked on the map, full or docked: open its
             // orders as the air operations list does, instead of the game's own
             // selection, which would move the camera and end command.
